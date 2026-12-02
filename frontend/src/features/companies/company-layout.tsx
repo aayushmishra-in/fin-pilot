@@ -1,4 +1,5 @@
-import { Activity, ArrowLeftRight, CalendarDays, ClipboardCheck, LayoutDashboard, LogOut, MessageCircle, ReceiptText, Settings2, Tags, UsersRound, WalletCards } from "lucide-react";
+import { Activity, ArrowLeftRight, CalendarDays, ClipboardCheck, LayoutDashboard, LogOut, Menu, MessageCircle, ReceiptText, Settings2, Tags, UsersRound, WalletCards, X } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useNavigate, useParams } from "react-router-dom";
 
 import { Badge } from "../../components/ui/badge";
@@ -14,6 +15,56 @@ import { CurrencyBanner } from "./currency-banner";
 import type { CompanyMembership } from "./api";
 import { useCompanies } from "./hooks";
 
+const workspaceLinks = [
+  { path: "dashboard", label: "Overview", icon: LayoutDashboard },
+  { path: "transactions", label: "Transactions", icon: ArrowLeftRight },
+  { path: "budgets", label: "Budgets", icon: WalletCards },
+  { path: "categories", label: "Categories", icon: Tags },
+  { path: "review", label: "Review queue", icon: ClipboardCheck },
+  { path: "chat", label: "Ask FinPilot", icon: MessageCircle },
+  { path: "anomalies", label: "Spending anomalies", icon: Activity },
+  { path: "digests", label: "Weekly digests", icon: CalendarDays },
+  { path: "invoices", label: "Invoices", icon: ReceiptText },
+  { path: "settings", label: "Company settings", icon: Settings2 },
+];
+const membersLink = { path: "members", label: "Members", icon: UsersRound };
+
+function CompanyNavigation({ companyId, className, onNavigate }: {
+  companyId: string;
+  className: string;
+  onNavigate?: () => void;
+}) {
+  const { canManageMembers } = useRole();
+  const links = canManageMembers ? [...workspaceLinks, membersLink] : workspaceLinks;
+
+  return (
+    <nav aria-label="Company navigation" className={className}>
+      {links.map(({ path, label, icon: Icon }) => (
+        <NavLink
+          className={({ isActive }) =>
+            `flex min-h-11 items-center gap-3 rounded-sm px-3.5 py-1 text-sm font-semibold transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dark-accent ${
+              isActive
+                ? "bg-dark-surface text-dark-text"
+                : "text-dark-text-muted hover:bg-dark-surface hover:text-dark-text"
+            }`
+          }
+          key={path}
+          onClick={onNavigate}
+          to={`/c/${companyId}/${path}`}
+        >
+          {({ isActive }) => (
+            <>
+              <span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} />
+              <Icon aria-hidden="true" className="size-4 shrink-0" />
+              {label}
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 function CompanyWorkspace({
   company,
   email,
@@ -23,13 +74,14 @@ function CompanyWorkspace({
 }) {
   const navigate = useNavigate();
   const { signOut } = useAuth();
-  const { role, roleLabel, roleDescription, canManageMembers } = useRole();
-  const navigationClass = ({ isActive }: { isActive: boolean }) =>
-    `flex h-11 items-center gap-3 rounded-sm px-3.5 text-sm font-semibold transition ${
-      isActive
-        ? "bg-dark-surface text-dark-text"
-        : "text-dark-text-muted hover:bg-dark-surface hover:text-dark-text"
-    }`;
+  const { role, roleLabel, roleDescription } = useRole();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuId = useId();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  function closeMenu() {
+    setMenuOpen(false);
+    menuButton.current?.focus();
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -51,41 +103,7 @@ function CompanyWorkspace({
           </p>
         </div>
 
-        <nav aria-label="Company navigation" className="mt-5 space-y-1">
-          <NavLink className={navigationClass} to={`/c/${company.company_id}/dashboard`}>
-            {({ isActive }) => <><span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} /><LayoutDashboard aria-hidden="true" className="size-4" />Overview</>}
-          </NavLink>
-          <NavLink className={navigationClass} to={`/c/${company.company_id}/transactions`}>
-            {({ isActive }) => <><span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} /><ArrowLeftRight aria-hidden="true" className="size-4" />Transactions</>}
-          </NavLink>
-          <NavLink className={navigationClass} to={`/c/${company.company_id}/budgets`}>
-            {({ isActive }) => <><span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} /><WalletCards aria-hidden="true" className="size-4" />Budgets</>}
-          </NavLink>
-          <NavLink className={navigationClass} to={`/c/${company.company_id}/categories`}>
-            {({ isActive }) => <><span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} /><Tags aria-hidden="true" className="size-4" />Categories</>}
-          </NavLink>
-          <NavLink className={navigationClass} to={`/c/${company.company_id}/review`}>
-            {({ isActive }) => <><span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} /><ClipboardCheck aria-hidden="true" className="size-4" />Review queue</>}
-          </NavLink>
-          <NavLink className={navigationClass} to={`/c/${company.company_id}/chat`}>
-            {({ isActive }) => <><span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} /><MessageCircle aria-hidden="true" className="size-4" />Ask FinPilot</>}
-          </NavLink>
-          <NavLink className={navigationClass} to={`/c/${company.company_id}/anomalies`}>
-            {({ isActive }) => <><span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} /><Activity aria-hidden="true" className="size-4" />Spending anomalies</>}
-          </NavLink>
-          <NavLink className={navigationClass} to={`/c/${company.company_id}/digests`}>
-            {({ isActive }) => <><span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} /><CalendarDays aria-hidden="true" className="size-4" />Weekly digests</>}
-          </NavLink>
-          <NavLink className={navigationClass} to={`/c/${company.company_id}/invoices`}>
-            {({ isActive }) => <><span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} /><ReceiptText aria-hidden="true" className="size-4" />Invoices</>}
-          </NavLink>
-          <NavLink className={navigationClass} to={`/c/${company.company_id}/settings`}>
-            {({ isActive }) => <><span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} /><Settings2 aria-hidden="true" className="size-4" />Company settings</>}
-          </NavLink>
-          {canManageMembers && <NavLink className={navigationClass} to={`/c/${company.company_id}/members`}>
-            {({ isActive }) => <><span aria-hidden="true" className={`size-[7px] shrink-0 rounded-pill ${isActive ? "bg-dark-accent" : "bg-transparent"}`} /><UsersRound aria-hidden="true" className="size-4" />Members</>}
-          </NavLink>}
-        </nav>
+        <CompanyNavigation className="mt-5 space-y-1" companyId={company.company_id} />
 
         <div className="mt-auto rounded-lg bg-dark-surface p-4">
           <p className="text-xs font-semibold text-dark-text">Your access</p>
@@ -97,9 +115,17 @@ function CompanyWorkspace({
       </aside>
 
       <div className="lg:pl-58">
-        <header className="sticky top-0 z-10 border-b border-line bg-card px-4 py-3 sm:px-7 lg:px-9">
+        <header
+          className="sticky top-0 z-10 border-b border-line bg-card px-4 py-3 sm:px-7 lg:px-9"
+          onKeyDown={(event) => {
+            if (menuOpen && event.key === "Escape") {
+              event.preventDefault();
+              closeMenu();
+            }
+          }}
+        >
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-center gap-3 lg:max-w-xl">
+            <div className="flex min-w-40 flex-1 items-center gap-3 sm:min-w-0 lg:max-w-xl">
               <BrandLockup className="text-pine lg:hidden" wordmarkClassName="text-sm" />
               <label className="sr-only" htmlFor="company-switcher">
                 Switch company
@@ -107,9 +133,10 @@ function CompanyWorkspace({
               <Select
                 className="min-w-0 max-w-full border-transparent bg-surface-raised font-semibold sm:max-w-sm"
                 id="company-switcher"
-                onChange={(event) =>
-                  navigate(`/c/${event.currentTarget.value}/dashboard`)
-                }
+                onChange={(event) => {
+                  setMenuOpen(false);
+                  navigate(`/c/${event.currentTarget.value}/dashboard`);
+                }}
                 value={company.company_id}
               >
                 <option value={company.company_id}>{company.name}</option>
@@ -117,7 +144,7 @@ function CompanyWorkspace({
               </Select>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="ml-auto flex items-center gap-2 sm:gap-3">
               <Badge className="lg:hidden" variant={role === "viewer" ? "neutral" : "info"}>
                 {roleLabel}
               </Badge>
@@ -131,7 +158,28 @@ function CompanyWorkspace({
               >
                 <LogOut aria-hidden="true" className="size-4" />
               </Button>
+              <Button
+                aria-controls={menuId}
+                aria-expanded={menuOpen}
+                aria-label="Workspace menu"
+                className="lg:hidden"
+                onClick={() => setMenuOpen((open) => !open)}
+                ref={menuButton}
+                size="icon"
+                title="Workspace menu"
+                type="button"
+                variant="quiet"
+              >
+                {menuOpen ? <X aria-hidden="true" className="size-5" /> : <Menu aria-hidden="true" className="size-5" />}
+              </Button>
             </div>
+          </div>
+          <div className="lg:hidden" hidden={!menuOpen} id={menuId}>
+            <CompanyNavigation
+              className="mt-3 grid max-h-[55dvh] gap-1 overflow-y-auto overscroll-y-contain rounded-lg bg-dark-bg p-2 scheme-dark sm:grid-cols-2"
+              companyId={company.company_id}
+              onNavigate={closeMenu}
+            />
           </div>
         </header>
 

@@ -135,16 +135,17 @@ function CompanyBudgets({ companyId, currency, canWrite }: { companyId: string; 
   const [duplicateError, setDuplicateError] = useState("");
   const [savedMessage, setSavedMessage] = useState("");
   const expenseCategories = (categories.data ?? []).filter((category) => category.kind === "expense");
-  const periodBudgets = (budgets.data ?? []).filter((budget) => budget.period === period);
+  const allBudgets = budgets.data ?? [];
+  const periodBudgets = allBudgets.filter((budget) => budget.period === period);
   const categoryById = new Map((categories.data ?? []).map((category) => [category.id, category]));
 
   const createBudget = (values: BudgetFormValues) => {
-    if (periodBudgets.some((budget) => budget.category_id === values.category_id)) {
+    setSavedMessage("");
+    if (allBudgets.some((budget) => budget.category_id === values.category_id && budget.period === values.period)) {
       setDuplicateError("A budget already exists for this category and month. Edit the existing budget instead.");
       return;
     }
     setDuplicateError("");
-    setSavedMessage("");
     const body: BudgetCreate = values;
     create.mutate(body, { onSuccess: () => setSavedMessage("Budget saved.") });
   };

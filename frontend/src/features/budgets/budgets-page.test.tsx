@@ -34,22 +34,23 @@ function renderPage(role: CompanyMembership["role"] = "owner") {
 }
 
 describe("budgets page", () => {
-  it("creates a monthly budget using an expense category only", async () => {
+  it("creates a budget for the same expense category in a different month", async () => {
     let saved: Budget | null = null;
     let requestBody: unknown;
     server.use(
       http.get("*/api/v1/companies/company-a/categories", () => HttpResponse.json(categories)),
-      http.get("*/api/v1/companies/company-a/budgets", () => HttpResponse.json(saved ? [saved] : [])),
+      http.get("*/api/v1/companies/company-a/budgets", () => HttpResponse.json(saved ? [budget(), saved] : [budget()])),
       http.post("*/api/v1/companies/company-a/budgets", async ({ request }) => {
         requestBody = await request.json();
-        saved = budget({ period: "2026-12", limit_amount: "800.25" });
+        saved = budget({ id: "budget-december", period: "2026-12", limit_amount: "800.25" });
         return HttpResponse.json(saved, { status: 201 });
       }),
     );
     const user = userEvent.setup();
     renderPage();
 
-    await screen.findByText(/No budgets for/);
+    fireEvent.change(screen.getByLabelText("Show budget month"), { target: { value: "2026-11" } });
+    await screen.findByRole("heading", { name: "Office rent" });
     await user.selectOptions(screen.getByLabelText("Expense category"), "expense-a");
     expect(screen.getByRole("option", { name: "Office rent · default" })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Service income · default" })).not.toBeInTheDocument();
@@ -76,6 +77,7 @@ describe("budgets page", () => {
     const user = userEvent.setup();
     renderPage();
 
+    fireEvent.change(screen.getByLabelText("Show budget month"), { target: { value: "2026-11" } });
     await screen.findByText("Office rent");
     await user.click(screen.getByRole("button", { name: "Edit Office rent budget for November 2026" }));
     const amountInput = screen.getAllByLabelText("Budget limit").at(-1)!;
@@ -94,6 +96,7 @@ describe("budgets page", () => {
     );
     renderPage("viewer");
 
+    fireEvent.change(screen.getByLabelText("Show budget month"), { target: { value: "2026-11" } });
     await screen.findByText("Office rent");
     expect(screen.queryByRole("heading", { name: "Create a budget" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Edit Office rent budget/ })).not.toBeInTheDocument();
@@ -101,7 +104,7 @@ describe("budgets page", () => {
     expect(screen.getByText("$450.00")).toBeInTheDocument();
   });
 
-  it("prevents duplicate budgets for the same category and month", async () => {
+  it("blocks a duplicate budget when the list is showing a different month", async () => {
     let createCalled = false;
     server.use(
       http.get("*/api/v1/companies/company-a/categories", () => HttpResponse.json(categories)),
@@ -111,7 +114,8 @@ describe("budgets page", () => {
     const user = userEvent.setup();
     renderPage();
 
-    await screen.findByText("Office rent");
+    fireEvent.change(screen.getByLabelText("Show budget month"), { target: { value: "2026-12" } });
+    await screen.findByRole("heading", { name: "No budgets for December 2026" });
     await user.selectOptions(screen.getByLabelText("Expense category"), "expense-a");
     fireEvent.change(screen.getByLabelText("Month"), { target: { value: "2026-11" } });
     await user.type(screen.getByLabelText("Budget limit"), "700.00");

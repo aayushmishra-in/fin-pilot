@@ -129,3 +129,53 @@ test("scrolls the workspace sidebar to the access details in a short window", as
   await page.keyboard.press("PageDown");
   await expect(access).toBeInViewport({ ratio: 1 });
 });
+
+test.describe("phone workspace navigation", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 680 } });
+
+  test("opens with a tap and reaches the last owner link", async ({ page }) => {
+    await signInWithMockedApi(page, [membership("company-a", "Private Studio", "owner")], "owner@example.com");
+    const menu = page.getByRole("button", { name: "Workspace menu" });
+    const navigation = page.getByRole("navigation", { name: "Company navigation" });
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(navigation).toBeHidden();
+
+    await menu.tap();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    await expect(navigation.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+    const members = navigation.getByRole("link", { name: "Members" });
+    await members.scrollIntoViewIfNeeded();
+    await expect(members).toBeInViewport({ ratio: 1 });
+
+    await navigation.getByRole("link", { name: "Transactions" }).tap();
+    await expect(page.getByText("Private company A entry")).toBeVisible();
+    await expect(menu).toHaveAttribute("aria-expanded", "false");
+    await expect(navigation).toBeHidden();
+  });
+});
+
+test("uses tablet navigation by keyboard and respects viewer permissions", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 820 });
+  await signInWithMockedApi(page, [membership("company-b", "Shared Studio", "viewer")], "viewer@example.com");
+  const menu = page.getByRole("button", { name: "Workspace menu" });
+  const navigation = page.getByRole("navigation", { name: "Company navigation" });
+  await expect(menu).toBeVisible();
+  await menu.press("Enter");
+  await expect(navigation.getByRole("link", { name: "Budgets" })).toBeVisible();
+  await expect(navigation.getByRole("link", { name: "Members" })).toHaveCount(0);
+  await page.keyboard.press("Tab");
+  await expect(navigation.getByRole("link", { name: "Overview" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(navigation).toBeHidden();
+  await expect(menu).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(navigation.getByRole("link", { name: "Transactions" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Company B entry")).toBeVisible();
+  await expect(navigation).toBeHidden();
+  await expect(menu).toBeFocused();
+  await expect(page.getByRole("button", { name: "New transaction" })).toHaveCount(0);
+});
