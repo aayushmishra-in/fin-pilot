@@ -104,3 +104,28 @@ test("keeps a viewer read-only and blocks an unrelated company URL", async ({ pa
   await expect(page.getByRole("button", { name: "New transaction" })).toHaveCount(0);
   await expect(page.getByLabel("Switch company").locator("option")).toHaveCount(1);
 });
+
+test("scrolls the workspace sidebar to the access details in a short window", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await signInWithMockedApi(page, [membership("company-a", "Private Studio", "owner")], "owner@example.com");
+  await expect(page).toHaveURL(/\/c\/company-a\/dashboard$/);
+  await page.goto("/c/company-a/transactions");
+  await expect(page.getByText("Private company A entry")).toBeVisible();
+
+  const sidebar = page.getByRole("complementary", { name: "Workspace sidebar" });
+  const access = sidebar.getByText("Your access", { exact: true }).locator("..");
+  const main = page.getByRole("main");
+  const mainTop = (await main.boundingBox())?.y;
+  await expect(access).not.toBeInViewport();
+  await sidebar.hover();
+  await page.mouse.wheel(0, 900);
+  await expect(access).toBeInViewport({ ratio: 1 });
+  expect((await main.boundingBox())?.y).toBe(mainTop);
+
+  await page.mouse.wheel(0, -900);
+  await expect(access).not.toBeInViewport();
+  await sidebar.focus();
+  await expect(sidebar).toBeFocused();
+  await page.keyboard.press("PageDown");
+  await expect(access).toBeInViewport({ ratio: 1 });
+});

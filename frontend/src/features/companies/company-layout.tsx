@@ -33,7 +33,11 @@ function CompanyWorkspace({
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-58 flex-col border-r border-dark-border bg-dark-bg px-4 py-5 text-dark-text lg:flex">
+      <aside
+        aria-label="Workspace sidebar"
+        className="fixed inset-y-0 left-0 z-20 hidden w-58 flex-col overflow-y-auto overscroll-y-contain border-r border-dark-border bg-dark-bg px-4 py-5 text-dark-text scheme-dark *:shrink-0 lg:flex"
+        tabIndex={0}
+      >
         <Link className="flex items-center px-2 text-dark-text" to={`/c/${company.company_id}/dashboard`}>
           <BrandLockup dark wordmarkClassName="text-lg" />
         </Link>
